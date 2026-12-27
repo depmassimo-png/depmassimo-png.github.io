@@ -865,6 +865,11 @@ html .field input:focus { border-color: #111; }
 html .field input::placeholder { color: #999; }
 html .auth-err, html .auth-ok { border-radius: 0; border-left: 3px solid currentColor; }
 html .auth-link { font-family: var(--serif); font-style: italic; font-size: 15px; color: #555; text-align: left; }
+html .cs-auth-txt { align-self: flex-start; min-height: 44px; padding: 0; margin: -.4rem 0 0; border: 0; background: none; color: #111; font-family: var(--sans); font-size: 14.5px; font-weight: 700; text-decoration: underline; text-decoration-color: var(--rosso); text-underline-offset: 4px; cursor: pointer; }
+html .cs-auth-nuovo { display: flex; flex-direction: column; gap: .35rem; border-top: 1px solid #ccc; padding-top: 1.2rem; font-family: var(--sans); font-size: 14.5px; line-height: 1.5; color: #444; }
+html .cs-auth-nuovo strong { font-size: 16px; color: #111; }
+html .cs-auth-nuovo .cs-auth-sec { margin-top: .5rem; background: #fff; color: #111; }
+html .auth-err .cs-auth-txt { display: inline; min-height: 0; margin: 0; padding: 4px 0; font-size: inherit; color: inherit; text-decoration-color: currentColor; }
 html .auth-link a { color: #111; font-style: normal; font-family: var(--sans); font-weight: 700; text-decoration: underline; text-decoration-color: var(--rosso); text-underline-offset: 4px; }
 html .auth-quote { display: none; }
 html .auth-back { text-align: left; font-family: var(--sans); }
@@ -1043,7 +1048,7 @@ html .cs-band-avatar.cs-pallino::after { content: ""; position: absolute; top: -
   <div class="cs-band-in">
     <a class="cs-band-brand" href="https://caliceesapere.it" target="_blank" rel="noopener" title="Vai a caliceesapere.it"><span class="cs-marchio" aria-hidden="true"></span><span>Calice e Sapere</span></a>
     <span class="cs-band-sep">/</span>
-    <span class="cs-band-app">Quiz Sommelier <span class="cs-band-ver">v3.07</span></span>
+    <span class="cs-band-app">Quiz Sommelier <span class="cs-band-ver">v3.08</span></span>
     <nav class="cs-band-nav" aria-label="Sezioni di Calice e Sapere">
       <a href="https://caliceesapere.it/approfondimenti" target="_blank" rel="noopener">Approfondimenti</a>
       <a href="https://caliceesapere.it/docg" target="_blank" rel="noopener">DOCG</a>
@@ -1069,9 +1074,15 @@ html .cs-band-avatar.cs-pallino::after { content: ""; position: absolute; top: -
       <h2>Accedi</h2>
       <div class="field"><label for="login-email">Email</label><input type="email" id="login-email" name="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="la-tua@email.com" required></div>
       <div class="field"><label for="login-pwd">Password</label><input type="password" id="login-pwd" name="password" autocomplete="current-password" placeholder="••••••••" required></div>
-      <div class="auth-err" id="login-err"></div>
+      <div class="auth-err" id="login-err" role="alert"></div>
       <button type="submit" class="btn-full">Accedi</button>
-      <div class="auth-link">Non hai un account? <a onclick="showScreen('register')">Registrati</a></div>
+      <button type="button" class="cs-auth-txt" onclick="csApriRecupero()">Password dimenticata?</button>
+      <!-- v3.08: iscrizione in evidenza per chi arriva la prima volta -->
+      <div class="cs-auth-nuovo">
+        <strong>Prima volta qui?</strong>
+        <span>Crea il tuo account con il codice ricevuto in DM.</span>
+        <button type="button" class="btn-full cs-auth-sec" onclick="csVaiRegistrati()">Registrati</button>
+      </div>
     </form>
     <div class="auth-quote">
       <!-- v2.96: tolta l'immagine da 2,9 MB: il riquadro è nascosto dal tema, ma il browser la scaricava lo stesso -->
@@ -1150,6 +1161,50 @@ html .cs-band-avatar.cs-pallino::after { content: ""; position: absolute; top: -
       <div class="auth-err" id="link-err"></div>
       <button class="btn-full" id="btn-conferma-email" onclick="confermaEmail()">Conferma la mia email</button>
     </div>
+  </div>
+</div>
+
+<!-- v3.08: richiesta del link per una nuova password -->
+<div id="screen-recupero" style="display:none; width:100%; padding-top:2rem;">
+  <div class="auth-wrap">
+    <picture class="cs-illu"><source srcset="https://depmassimo-png.github.io/quiz-sommelier-v3-/immagini/quiz.avif" type="image/avif"><img src="https://depmassimo-png.github.io/quiz-sommelier-v3-/immagini/quiz.jpg" alt="Illustrazione di Calice e Sapere: una scrivania di studio con libri, schede e un calice di rosso davanti a una finestra sulla vigna" width="1200" height="900" loading="lazy" decoding="async"></picture>
+    <header class="auth-head">
+      <svg class="cs-glass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10l-.6 5.2A4.4 4.4 0 0 1 12 12.2a4.4 4.4 0 0 1-4.4-4L7 3z"/><path d="M7.4 6.5h9.2"/><path d="M12 12.2V20"/><path d="M8.5 20.5h7"/></svg>
+      <div class="cs-eyebrow"><a href="https://caliceesapere.it" target="_blank" rel="noopener">Calice e Sapere</a> · Allenamento all'esame</div>
+      <h1>Quiz Sommelier</h1>
+      <p>Ti rimandiamo dentro in un minuto.</p>
+    </header>
+    <form class="auth-card" id="recupero-form" onsubmit="csInviaRecupero(event)">
+      <h2>Password dimenticata</h2>
+      <p style="font-size:15px;line-height:1.6;margin:0">Scrivi l'email con cui ti sei iscritto: ti mandiamo un link per scegliere una nuova password.</p>
+      <div class="field"><label for="rec-email">Email</label><input type="email" id="rec-email" name="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="la-tua@email.com" required></div>
+      <div class="auth-err" id="rec-err" role="alert"></div>
+      <div class="auth-ok" id="rec-ok" role="status"></div>
+      <button type="submit" class="btn-full" id="rec-btn">Inviami il link</button>
+      <div class="auth-link"><a onclick="showScreen('login')">Torna all'accesso</a></div>
+    </form>
+  </div>
+</div>
+
+<!-- v3.08: aperto dal link nell'email di recupero -->
+<div id="screen-nuovapwd" style="display:none; width:100%; padding-top:2rem;">
+  <div class="auth-wrap">
+    <picture class="cs-illu"><source srcset="https://depmassimo-png.github.io/quiz-sommelier-v3-/immagini/quiz.avif" type="image/avif"><img src="https://depmassimo-png.github.io/quiz-sommelier-v3-/immagini/quiz.jpg" alt="Illustrazione di Calice e Sapere: una scrivania di studio con libri, schede e un calice di rosso davanti a una finestra sulla vigna" width="1200" height="900" loading="lazy" decoding="async"></picture>
+    <header class="auth-head">
+      <svg class="cs-glass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10l-.6 5.2A4.4 4.4 0 0 1 12 12.2a4.4 4.4 0 0 1-4.4-4L7 3z"/><path d="M7.4 6.5h9.2"/><path d="M12 12.2V20"/><path d="M8.5 20.5h7"/></svg>
+      <div class="cs-eyebrow"><a href="https://caliceesapere.it" target="_blank" rel="noopener">Calice e Sapere</a> · Allenamento all'esame</div>
+      <h1>Quiz Sommelier</h1>
+      <p>Scegli la tua nuova password.</p>
+    </header>
+    <form class="auth-card" id="nuovapwd-form" method="post" action="about:blank" target="cs-pwd-sink" autocomplete="on" onsubmit="return csInviaNuovaPwd(event)">
+      <h2>Nuova password</h2>
+      <input type="email" id="np-email" name="email" autocomplete="username" tabindex="-1" aria-hidden="true" style="display:none">
+      <div class="field"><label for="np-pwd">Nuova password</label><input type="password" id="np-pwd" name="new-password" placeholder="min. 6 caratteri" autocomplete="new-password"></div>
+      <div class="field"><label for="np-pwd2">Conferma la nuova password</label><input type="password" id="np-pwd2" name="confirm-password" placeholder="ripeti la password" autocomplete="new-password"></div>
+      <div class="auth-err" id="np-err" role="alert"></div>
+      <button type="submit" class="btn-full" id="np-btn">Salva ed entra</button>
+      <div class="auth-link"><a onclick="showScreen('login')">Torna all'accesso</a></div>
+    </form>
   </div>
 </div>
 
@@ -1445,7 +1500,7 @@ html .cs-band-avatar.cs-pallino::after { content: ""; position: absolute; top: -
       <a href="https://caliceesapere.it/responsabile" target="_blank" rel="noopener">Bere responsabile</a>
     </nav>
   </div>
-  <div class="cs-foot-base"><span>© Calice e Sapere · strumento di studio indipendente</span><span>Quiz Sommelier v3.07</span></div>
+  <div class="cs-foot-base"><span>© Calice e Sapere · strumento di studio indipendente</span><span>Quiz Sommelier v3.08</span></div>
 </footer>
 
 <script>
@@ -1640,7 +1695,7 @@ async function doLogin() {
       ce.textContent = "Devi prima confermare l'email: apri il link che ti abbiamo inviato.";
       ce.style.display = 'block'; return;
     }
-    err.textContent = 'Email o password non corretti.';
+    err.innerHTML = CS_ERR_ACCESSO;
     err.style.display = 'block'; return;
   }
 
@@ -1875,10 +1930,10 @@ async function initApp() {
 }
 
 function showScreen(name) {
-  ['login','register','conferma','link','app','progressi','admin','ripassa','setup-esame','esame','riepilogo-esame','comp-invito','comp-quiz','classifica','competizioni'].forEach(s =>
+  ['login','register','conferma','link','recupero','nuovapwd','app','progressi','admin','ripassa','setup-esame','esame','riepilogo-esame','comp-invito','comp-quiz','classifica','competizioni'].forEach(s =>
     document.getElementById('screen-'+s).style.display = s===name ? '' : 'none'
   );
-  document.body.style.paddingTop = ['login','register','conferma','link'].includes(name) ? '2rem' : '';
+  document.body.style.paddingTop = ['login','register','conferma','link','recupero','nuovapwd'].includes(name) ? '2rem' : '';
 }
 
 function showApp() {
@@ -3419,10 +3474,116 @@ async function bloccaUtente(id) {
   loadAdmin(currentAdminTab);
 }
 
+// ══════════════════════════════════════════════
+// v3.08 — PASSWORD DIMENTICATA E ACCESSO PIÙ CHIARO
+// ══════════════════════════════════════════════
+const CS_ERR_ACCESSO = `Email o password non corretti.<br>Non sei ancora iscritto? <button type="button" class="cs-auth-txt" onclick="csVaiRegistrati()">Registrati con il codice ricevuto in DM</button>.<br>Sei già iscritto? <button type="button" class="cs-auth-txt" onclick="csApriRecupero()">Scegli una nuova password</button>.`;
+function csCopiaEmail(da, a) {
+  const v = document.getElementById(da).value.trim(), el = document.getElementById(a);
+  if (v && !el.value) el.value = v;
+}
+function csVaiRegistrati() { csCopiaEmail('login-email', 'reg-email'); showScreen('register'); window.scrollTo(0, 0); }
+function csApriRecupero() {
+  csCopiaEmail('login-email', 'rec-email');
+  ['rec-err', 'rec-ok'].forEach(i => document.getElementById(i).style.display = 'none');
+  showScreen('recupero'); window.scrollTo(0, 0);
+}
+async function csInviaRecupero(e) {
+  e.preventDefault();
+  const email = document.getElementById('rec-email').value.trim(), btn = document.getElementById('rec-btn');
+  const err = document.getElementById('rec-err'), ok = document.getElementById('rec-ok');
+  err.style.display = 'none'; ok.style.display = 'none';
+  btn.disabled = true; btn.textContent = 'Invio…';
+  let esito = false, msg = '';
+  try {
+    const res = await fetch(SUPABASE_URL + '/auth/v1/recover?redirect_to=' + encodeURIComponent(urlPagina()), {
+      method: 'POST', headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email })
+    });
+    esito = res.ok;
+    if (!esito) {
+      const d = await res.json().catch(() => ({}));
+      msg = res.status === 429 || /security purposes|rate|seconds/i.test(d.msg || '') ? 'Attendi un minuto prima di richiedere un altro link.' : 'Invio non riuscito, riprova.';
+    }
+  } catch (x) { msg = 'Connessione non riuscita, riprova.'; }
+  btn.disabled = false; btn.textContent = esito ? 'Invia di nuovo' : 'Inviami il link';
+  const el = esito ? ok : err;
+  // Non si dice se l'indirizzo è iscritto o no, per non rivelarlo a estranei
+  el.textContent = esito ? `Se ${email} è iscritto, tra poco riceverai il link. Controlla anche lo Spam e usa solo l'ultima email ricevuta.` : msg;
+  el.style.display = 'block';
+}
+// Il link può arrivare in due forme, secondo il modello email "Reset password" di Supabase:
+//   ?token_hash=…&type=recovery   (si consuma solo quando si salva la nuova password)
+//   #access_token=…&type=recovery (modello standard di Supabase)
+let csRecupero = null;
+function csVerificaLinkRecupero() {
+  const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
+  if (q.get('token_hash') && q.get('type') === 'recovery') csRecupero = { hash: q.get('token_hash') };
+  else if (h.get('access_token') && h.get('type') === 'recovery') csRecupero = { sessione: { access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_in: +h.get('expires_in') || 3600 } };
+  else if (h.get('error_code') === 'otp_expired') { history.replaceState(null, '', location.pathname); csLinkScaduto(); return true; }
+  else return false;
+  history.replaceState(null, '', location.pathname);
+  showScreen('nuovapwd');
+  return true;
+}
+function csLinkScaduto() {
+  csRecupero = null;
+  csApriRecupero();
+  const err = document.getElementById('rec-err');
+  err.textContent = 'Questo link non è più valido. Richiedine uno nuovo qui sotto.';
+  err.style.display = 'block';
+}
+function csInviaNuovaPwd(e) {
+  if (csInvioVero) { csInvioVero = false; return true; }
+  e.preventDefault(); csSalvaNuovaPwd(); return false;
+}
+async function csSalvaNuovaPwd() {
+  const pwd = document.getElementById('np-pwd').value, pwd2 = document.getElementById('np-pwd2').value;
+  const err = document.getElementById('np-err'), btn = document.getElementById('np-btn');
+  const no = t => { err.textContent = t; err.style.display = 'block'; btn.disabled = false; btn.textContent = 'Salva ed entra'; };
+  err.style.display = 'none';
+  if (pwd.length < 6) return no('La password deve essere di almeno 6 caratteri.');
+  if (pwd !== pwd2) return no('Le password non coincidono.');
+  if (!csRecupero) return csLinkScaduto();
+  btn.disabled = true; btn.textContent = 'Salvataggio…';
+  let utente;
+  try {
+    if (!csRecupero.sessione) {
+      const v = await fetch(SUPABASE_URL + '/auth/v1/verify', {
+        method: 'POST', headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'recovery', token_hash: csRecupero.hash })
+      });
+      const d = await v.json().catch(() => ({}));
+      if (!d.access_token) {
+        if (v.status === 429 || v.status >= 500) return no('Non riuscito, riprova tra un minuto.');
+        no(''); err.style.display = 'none'; return csLinkScaduto();
+      }
+      csRecupero.sessione = d;   // il link è consumato: se la password viene rifiutata si riprova con questa sessione
+    }
+    const res = await fetch(SUPABASE_URL + '/auth/v1/user', {
+      method: 'PUT', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + csRecupero.sessione.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pwd })
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      if (res.status === 401 || res.status === 403) { no(''); err.style.display = 'none'; return csLinkScaduto(); }
+      if (d.error_code === 'same_password') return no('È la password che avevi già: scegline una diversa, oppure torna all\'accesso e usa quella.');
+      if (d.error_code === 'weak_password') return no('Password troppo semplice: scegline una più lunga.');
+      return no('Non riuscito, riprova.');
+    }
+    utente = d;
+  } catch (x) { return no('Connessione non riuscita, riprova.'); }
+  const sess = csRecupero.sessione;
+  csRecupero = null;
+  salvaSessione(sess); currentUser = utente;
+  document.getElementById('np-email').value = utente.email || '';
+  registraPassword('nuovapwd-form', utente.email, pwd);
+  btn.disabled = false; btn.textContent = 'Salva ed entra';
+  await loadProfile();
+}
+
 // ── Check sessione al caricamento ───────────────
 async function checkSession() {
   // Link di conferma email (v2.84): mostra il pulsante "Conferma la mia email"
   if (verificaLinkConferma()) return;
+  if (csVerificaLinkRecupero()) return;   // v3.08
   // Gestisci redirect da conferma email (hash con access_token)
   const hash = window.location.hash;
   if (hash && hash.includes('access_token')) {
@@ -3542,7 +3703,7 @@ doLogin = async function() {
       ce.textContent = "Devi prima confermare l'email: apri il link che ti abbiamo inviato.";
       ce.style.display = 'block'; return;
     }
-    err.textContent = 'Email o password non corretti.';
+    err.innerHTML = CS_ERR_ACCESSO;
     err.style.display = 'block'; return;
   }
   authToken = data.access_token;
