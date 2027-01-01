@@ -1091,7 +1091,7 @@ html .cs-band-avatar.cs-pallino::after { content: ""; position: absolute; top: -
   <div class="cs-band-in">
     <a class="cs-band-brand" href="https://caliceesapere.it" target="_blank" rel="noopener" title="Vai a caliceesapere.it"><span class="cs-marchio" aria-hidden="true"></span><span>Calice e Sapere</span></a>
     <span class="cs-band-sep">/</span>
-    <span class="cs-band-app">Quiz Sommelier <span class="cs-band-ver">v3.09</span></span>
+    <span class="cs-band-app">Quiz Sommelier <span class="cs-band-ver">v3.10</span></span>
     <nav class="cs-band-nav" aria-label="Sezioni di Calice e Sapere">
       <a href="https://caliceesapere.it/approfondimenti" target="_blank" rel="noopener">Approfondimenti</a>
       <a href="https://caliceesapere.it/docg" target="_blank" rel="noopener">DOCG</a>
@@ -1543,7 +1543,7 @@ html .cs-band-avatar.cs-pallino::after { content: ""; position: absolute; top: -
       <a href="https://caliceesapere.it/responsabile" target="_blank" rel="noopener">Bere responsabile</a>
     </nav>
   </div>
-  <div class="cs-foot-base"><span>© Calice e Sapere · strumento di studio indipendente</span><span>Quiz Sommelier v3.09</span></div>
+  <div class="cs-foot-base"><span>© Calice e Sapere · strumento di studio indipendente</span><span>Quiz Sommelier v3.10</span></div>
 </footer>
 
 <script>
@@ -6569,8 +6569,10 @@ async function csGeneraCodici() {
 // ══════════════════════════════════════════════
 // v3.09 — TUTORIAL ALL'APERTURA
 // Si apre a ogni avvio finché l'utente non spunta "Non mostrare più il tutorial all'apertura".
-// "Salta" lo chiude solo per questa volta. La scelta sta nei metadati dell'account (tutorial_nascosto),
+// "Salta" lo chiude solo per questa volta. La scelta sta nei metadati dell'account (tutorial_no),
 // quindi vale su tutti i dispositivi; se il salvataggio non riesce resta qui e si ritenta al prossimo avvio.
+// v3.10: la casella la spunta solo l'utente. Nella v3.09 si spuntava da sola all'ultimo passo: il vecchio
+// valore tutorial_nascosto poteva quindi non essere una scelta vera e non si legge più.
 // Si rivede quando si vuole dal Profilo, voce "Come funziona l'app".
 // ══════════════════════════════════════════════
 const csTutTappa = (n, nome, pct) => `<div class="cs-tappa"><span class="cs-tp-num">${n}</span><span class="cs-tp-c"><span class="cs-tp-r"><span class="cs-tp-n">${nome}</span><span class="cs-tp-p">${pct}%</span></span><span class="cs-sottile"><i class="${pct < 40 ? 'debole' : ''}" style="width:${pct}%"></i></span></span></div>`;
@@ -6604,32 +6606,32 @@ const CS_TUTORIAL = [
       <div class="cs-tut-r"><b>Gara</b><span>Le sfide del corso, con la classifica.</span></div>
       <div class="cs-tut-r"><b>Profilo</b><span>I tuoi progressi, i messaggi al docente e questo tutorial, alla voce «Come funziona l'app».</span></div>` }
 ];
-let csTutPasso = 0, csTutDaProfilo = false, csTutNo = false, csTutToccato = false, csTutFuoco = null;
+let csTutPasso = 0, csTutDaProfilo = false, csTutNo = false, csTutFuoco = null;
 
-const csTutChiave = () => 'cs_tutorial_nascosto_' + currentUser.id;
+const csTutChiave = () => 'cs_tutorial_no_' + currentUser.id;
 function csTutInSospeso() { try { return localStorage.getItem(csTutChiave()); } catch (e) { return null; } }
 function csTutNascosto() {
   const l = csTutInSospeso();                       // scelta fatta qui e non ancora arrivata al database
-  return l !== null ? l === '1' : currentUser?.user_metadata?.tutorial_nascosto === true;
+  return l !== null ? l === '1' : currentUser?.user_metadata?.tutorial_no === true;
 }
 function csTutSalva(no) {
   const k = csTutChiave(), v = no ? '1' : '0';
   try { localStorage.setItem(k, v); } catch (e) {}
-  currentUser.user_metadata = { ...(currentUser.user_metadata || {}), tutorial_nascosto: no };
-  csNovitaSalva({ tutorial_nascosto: no })
+  currentUser.user_metadata = { ...(currentUser.user_metadata || {}), tutorial_no: no };
+  csNovitaSalva({ tutorial_no: no })
     .then(() => { try { if (localStorage.getItem(k) === v) localStorage.removeItem(k); } catch (e) {} })
     .catch(() => {});
 }
 function csTutApri(daProfilo) {
   if (document.getElementById('cs-tut') || !currentUser) return;
-  csTutPasso = 0; csTutDaProfilo = !!daProfilo; csTutNo = csTutNascosto(); csTutToccato = false; csTutFuoco = document.activeElement;
+  csTutPasso = 0; csTutDaProfilo = !!daProfilo; csTutNo = csTutNascosto(); csTutFuoco = document.activeElement;
   const el = document.createElement('div');
   el.id = 'cs-tut'; el.className = 'cs-tut';
   el.innerHTML = `<div class="cs-tut-box" role="dialog" aria-modal="true" aria-label="Tutorial: come funziona l'app">
     <div class="cs-tut-su"><div class="cs-tut-nome"><strong>Tutorial</strong><span>Come funziona l'app · <span id="cs-tut-n"></span></span></div><button type="button" class="cs-tut-salta" onclick="csTutChiudi()">${daProfilo ? 'Chiudi' : 'Salta'}</button></div>
     <div class="cs-tut-seg" id="cs-tut-seg" aria-hidden="true"></div>
     <div class="cs-tut-c" id="cs-tut-c"></div>
-    <div class="cs-tut-giu"><label class="cs-tut-no"><input type="checkbox" id="cs-tut-no" onchange="csTutNo=this.checked;csTutToccato=true"><span>Non mostrare più il tutorial all'apertura</span></label>
+    <div class="cs-tut-giu"><label class="cs-tut-no"><input type="checkbox" id="cs-tut-no" onchange="csTutNo=this.checked"><span>Non mostrare più il tutorial all'apertura</span></label>
       <div class="cs-tut-bt"><button type="button" class="btn" id="cs-tut-ind" onclick="csTutVai(-1)">Indietro</button><button type="button" class="cs-btn-rosso" id="cs-tut-av" onclick="csTutVai(1)"></button></div></div></div>`;
   let x0 = null, y0 = 0;
   el.addEventListener('touchstart', e => { x0 = e.touches.length === 1 ? e.touches[0].clientX : null; y0 = e.touches[0].clientY; }, { passive: true });
@@ -6654,8 +6656,6 @@ function csTutDisegna() {
   const c = document.getElementById('cs-tut-c');
   c.innerHTML = `<span class="cs-eyebrow">${p.occhiello}</span><h2 id="cs-tut-t" tabindex="-1">${p.titolo}</h2><p>${p.testo}</p><div class="cs-tut-fig" aria-hidden="true">${p.fig()}</div>`;
   c.scrollTop = 0;
-  // Chi arriva in fondo l'ha visto tutto: la casella si spunta da sola, ma resta visibile e si può togliere
-  if (ultimo && !csTutToccato) csTutNo = true;
   document.getElementById('cs-tut-no').checked = csTutNo;
   document.getElementById('cs-tut-ind').style.display = csTutPasso ? '' : 'none';
   document.getElementById('cs-tut-av').innerHTML = !ultimo ? 'Avanti ' + CS_FRECCIA : csTutDaProfilo ? 'Ho capito' : 'Inizia a studiare ' + CS_FRECCIA;
@@ -6664,7 +6664,6 @@ function csTutDisegna() {
 function csTutVai(d) {
   if (csTutPasso + d >= CS_TUTORIAL.length) { const studia = !csTutDaProfilo; csTutChiudi(); if (studia) csStudia(); return; }
   csTutPasso = Math.max(0, csTutPasso + d);
-  if (d < 0 && !csTutToccato) csTutNo = csTutNascosto();
   csTutDisegna();
 }
 function csTutChiudi() {
